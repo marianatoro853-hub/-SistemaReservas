@@ -1,0 +1,18 @@
+# Maven / Java
+backend/target/
+backend/*.iml
+backend/.idea/
+*.log
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.env
+frontend/.env.local
+
+# IDEs / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
