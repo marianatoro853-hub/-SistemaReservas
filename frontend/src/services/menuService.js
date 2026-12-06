@@ -1,13 +1,14 @@
+import api from './api.js';
+
 /**
  * Servicio de Gestión Dinámica de la Carta Gastronómica
  * Escuela Gastronómica SENA Risaralda
- * 
- * Permite al Instructor Líder y Jefe de Cocina:
- * - Crear, editar y eliminar platos.
- * - Modificar precios en tiempo real.
- * - Activar o pausar la disponibilidad ("En Menú" o "Agotado en Cocina").
- * - Asignar fotografía gastronómica de alta definición.
+ *
+ * Consume la API REST (/api/platos) cuando VITE_USE_MOCK !== 'true'
+ * y mantiene respaldo automático en localStorage para modo mock/demostración.
  */
+
+const useMock = import.meta.env?.VITE_USE_MOCK === 'true';
 
 export const PLATOS_INICIALES = [
   {
@@ -104,62 +105,101 @@ export const PLATOS_INICIALES = [
 
 const STORAGE_KEY = 'sena_carta_gastronomica';
 
-export const getPlatosCarta = () => {
+const getPlatosLocal = () => {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     if (data) {
       return JSON.parse(data);
     }
   } catch (e) {
-    console.error('Error al cargar carta de platos:', e);
+    console.error('Error al cargar carta local de platos:', e);
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(PLATOS_INICIALES));
   return PLATOS_INICIALES;
 };
 
-export const guardarPlato = (platoData) => {
-  const platos = getPlatosCarta();
-  let platosActualizados;
+const emitirCambioCarta = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('sena_carta_actualizada'));
+  }
+};
 
-  if (platoData.id) {
-    // Editar plato existente
-    platosActualizados = platos.map((p) =>
-      p.id === Number(platoData.id) ? { ...p, ...platoData, precio: Number(platoData.precio) } : p
-    );
-  } else {
-    // Crear nuevo plato
-    const nuevo = {
-      ...platoData,
-      id: Date.now(),
-      precio: Number(platoData.precio),
-      disponible: platoData.disponible !== undefined ? platoData.disponible : true,
-      badge: platoData.badge || 'Nuevo Plato',
-      imagen: platoData.imagen || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
-    };
-    platosActualizados = [nuevo, ...platos];
+const guardarPlatosLocal = (platos) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(platos));
+  emitirCambioCarta();
+};
+
+export const getPlatosCarta = async () => {
+  if (useMock) {
+    return getPlatosLocal();
+  }
+  try {
+    const response = await api.get('/platos');
+    const lista = Array.isArray(response.data) ? response.data : [];
+    return lista.length > 0 ? lista : getPlatosLocal();
+  } catch (error) {
+    console.warn('No se pudo obtener /api/platos, usando respaldo local:', error.message);
+    return getPlatosLocal();
+  }
+};
+
+export const guardarPlato = async (platoData) => {
+  const payload = {
+    nombre: platoData.nombre?.trim(),
+    categoria: platoData.categoria?.trim(),
+    descripcion: platoData.descripcion?.trim() || '',
+    precio: Number(platoData.precio),
+    disponible: platoData.disponible !== undefined ? Boolean(platoData.disponible) : true,
+    badge: platoData.badge?.trim() || 'Recomendado',
+    imagen:
+      platoData.imagen?.trim() ||
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+  };
+
+  if (useMock) {
+    const platos = getPlatosLocal();
+    const actualizados = platoData.id
+      ? platos.map((p) => (p.id === Number(platoData.id) ? { ...p, ...payload, id: p.id } : p))
+      : [{ ...payload, id: Date.now() }, ...platos];
+    guardarPlatosLocal(actualizados);
+    return actualizados;
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(platosActualizados));
+  if (platoData.id) {
+    await api.put(`/platos/${platoData.id}`, payload);
+  } else {
+    await api.post('/platos', payload);
+  }
   window.dispatchEvent(new Event('sena_carta_actualizada'));
-  return platosActualizados;
+  return getPlatosCarta();
 };
 
-export const toggleDisponibilidadPlato = (id) => {
-  const platos = getPlatosCarta();
-  const platosActualizados = platos.map((p) =>
-    p.id === Number(id) ? { ...p, disponible: !p.disponible } : p
-  );
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(platosActualizados));
+export const toggleDisponibilidadPlato = async (id) => {
+  if (useMock) {
+    const platos = getPlatosLocal();
+    const actualizados = platos.map((p) =>
+      p.id === Number(id) ? { ...p, disponible: !p.disponible } : p
+    );
+    guardarPlatosLocal(actualizados);
+    return actualizados;
+  }
+
+  await api.patch(`/platos/${id}/disponibilidad`);
   window.dispatchEvent(new Event('sena_carta_actualizada'));
-  return platosActualizados;
+  return getPlatosCarta();
 };
 
-export const eliminarPlato = (id) => {
-  const platos = getPlatosCarta();
-  const platosActualizados = platos.filter((p) => p.id !== Number(id));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(platosActualizados));
+export const eliminarPlato = async (id) => {
+  if (useMock) {
+    const platos = getPlatosLocal();
+    const actualizados = platos.filter((p) => p.id !== Number(id));
+    guardarPlatosLocal(actualizados);
+    return actualizados;
+  }
+
+  await api.delete(`/platos/${id}`);
   window.dispatchEvent(new Event('sena_carta_actualizada'));
-  return platosActualizados;
+  return getPlatosCarta();
 };
 
 export const formatearPrecioCOP = (precio) => {
@@ -167,5 +207,5 @@ export const formatearPrecioCOP = (precio) => {
     style: 'currency',
     currency: 'COP',
     maximumFractionDigits: 0,
-  }).format(precio);
+  }).format(Number(precio) || 0);
 };

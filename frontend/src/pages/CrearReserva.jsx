@@ -93,10 +93,14 @@ export default function CrearReserva() {
       try {
         setLoadingCatalogos(true);
         setErrorCatalogo('');
-        const [turnosData, mesasData] = await Promise.all([getTurnos(), getMesas()]);
+        const [turnosData, mesasData, platosTodos] = await Promise.all([
+          getTurnos(),
+          getMesas(),
+          getPlatosCarta(),
+        ]);
         const turnosLista = Array.isArray(turnosData) ? turnosData : [];
         const mesasLista = Array.isArray(mesasData) ? mesasData : [];
-        const platosData = getPlatosCarta().filter((p) => p.disponible);
+        const platosData = (Array.isArray(platosTodos) ? platosTodos : []).filter((p) => p.disponible);
         setTurnos(turnosLista);
         setMesas(mesasLista);
         setPlatosDisponibles(platosData);

@@ -1,7 +1,7 @@
-import api from './api';
-import { MOCK_TURNOS } from './mockData';
+import api from './api.js';
+import { MOCK_TURNOS } from './mockData.js';
 
-const useMock = import.meta.env.VITE_USE_MOCK === 'true';
+const useMock = import.meta.env?.VITE_USE_MOCK === 'true';
 
 export const getTurnos = async () => {
   if (useMock) {

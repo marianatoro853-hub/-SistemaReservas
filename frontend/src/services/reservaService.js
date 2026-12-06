@@ -1,13 +1,13 @@
-import api from './api';
+import api from './api.js';
 import {
   mockGetReservas,
   mockCrearReserva,
   mockCancelarReserva,
   mockCompletarReserva,
   mockGetMesasOcupadas,
-} from './mockData';
+} from './mockData.js';
 
-const useMock = import.meta.env.VITE_USE_MOCK === 'true';
+const useMock = import.meta.env?.VITE_USE_MOCK === 'true';
 
 export const getReservas = async (page = 0, size = 10, clienteTelefono = '') => {
   if (useMock) {

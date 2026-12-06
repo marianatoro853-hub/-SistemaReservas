@@ -1,7 +1,7 @@
-import api from './api';
-import { MOCK_MESAS } from './mockData';
+import api from './api.js';
+import { MOCK_MESAS } from './mockData.js';
 
-const useMock = import.meta.env.VITE_USE_MOCK === 'true';
+const useMock = import.meta.env?.VITE_USE_MOCK === 'true';
 
 export const getMesas = async () => {
   if (useMock) {

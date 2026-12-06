@@ -123,13 +123,14 @@ export default function AdminReservas() {
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
-      const [reservasData, turnosData] = await Promise.all([
+      const [reservasData, turnosData, platosData] = await Promise.all([
         getReservas(0, 100),
         getTurnos(),
+        getPlatosCarta(),
       ]);
       setReservas(reservasData.content || []);
       setTurnos(turnosData || []);
-      setPlatosCarta(getPlatosCarta());
+      setPlatosCarta(Array.isArray(platosData) ? platosData : []);
     } catch (err) {
       showError('Error al sincronizar datos: ' + err.message);
     } finally {
@@ -256,7 +257,7 @@ export default function AdminReservas() {
     setOpenModalPlato(true);
   };
 
-  const handleGuardarPlatoSubmit = (e) => {
+  const handleGuardarPlatoSubmit = async (e) => {
     e.preventDefault();
     if (!formPlato.nombre.trim()) {
       showError('El nombre del plato es obligatorio.');
@@ -272,27 +273,39 @@ export default function AdminReservas() {
       id: platoEnEdicion ? platoEnEdicion.id : undefined,
     };
 
-    const actualizados = guardarPlato(payload);
-    setPlatosCarta(actualizados);
-    setOpenModalPlato(false);
-    showSuccess(
-      platoEnEdicion
-        ? `Plato "${formPlato.nombre}" actualizado correctamente.`
-        : `Nuevo plato "${formPlato.nombre}" agregado a la carta.`
-    );
-  };
-
-  const handleToggleDisponibilidad = (id) => {
-    const actualizados = toggleDisponibilidadPlato(id);
-    setPlatosCarta(actualizados);
-    showSuccess('Estado de disponibilidad en cocina actualizado.');
-  };
-
-  const handleEliminarPlato = (id) => {
-    if (window.confirm('¿Confirmas la eliminación de este plato de la carta?')) {
-      const actualizados = eliminarPlato(id);
+    try {
+      const actualizados = await guardarPlato(payload);
       setPlatosCarta(actualizados);
-      showSuccess('Plato eliminado de la carta.');
+      setOpenModalPlato(false);
+      showSuccess(
+        platoEnEdicion
+          ? `Plato "${formPlato.nombre}" actualizado correctamente.`
+          : `Nuevo plato "${formPlato.nombre}" agregado a la carta.`
+      );
+    } catch (err) {
+      showError('Error al guardar el plato: ' + err.message);
+    }
+  };
+
+  const handleToggleDisponibilidad = async (id) => {
+    try {
+      const actualizados = await toggleDisponibilidadPlato(id);
+      setPlatosCarta(actualizados);
+      showSuccess('Estado de disponibilidad en cocina actualizado.');
+    } catch (err) {
+      showError('Error al cambiar disponibilidad: ' + err.message);
+    }
+  };
+
+  const handleEliminarPlato = async (id) => {
+    if (window.confirm('¿Confirmas la eliminación de este plato de la carta?')) {
+      try {
+        const actualizados = await eliminarPlato(id);
+        setPlatosCarta(actualizados);
+        showSuccess('Plato eliminado de la carta.');
+      } catch (err) {
+        showError('Error al eliminar el plato: ' + err.message);
+      }
     }
   };
 

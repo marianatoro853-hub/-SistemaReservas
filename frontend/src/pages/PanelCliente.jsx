@@ -36,9 +36,13 @@ export default function PanelCliente() {
   });
 
   useEffect(() => {
-    // Cargar 3 platos destacados de la carta dinámica
-    const todos = getPlatosCarta();
-    setPlatosDestacados(todos.slice(0, 3));
+    // Cargar 3 platos destacados de la carta dinámica (backend /api/platos o mock)
+    let activo = true;
+    getPlatosCarta().then((todos) => {
+      if (activo && Array.isArray(todos)) {
+        setPlatosDestacados(todos.slice(0, 3));
+      }
+    });
 
     // Determinar estado de servicio según la hora actual
     const ahora = new Date();
@@ -69,6 +73,9 @@ export default function PanelCliente() {
         mensaje: 'Aceptando reservas para las próximas jornadas',
       });
     }
+    return () => {
+      activo = false;
+    };
   }, []);
 
   return (

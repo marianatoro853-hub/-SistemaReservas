@@ -76,6 +76,9 @@ Cada módulo agrupa sus componentes por dominio funcional y se subdivide interna
 
 - **Guía completa de ambientes de desarrollo (Local, Mock y Producción/Docker):** [docs/AMBIENTES_DESARROLLO.md](docs/AMBIENTES_DESARROLLO.md)
 - **Guía de arquitectura por módulos y capas:** [docs/ARQUITECTURA_MODULOS.md](docs/ARQUITECTURA_MODULOS.md)
+- **Documentación por módulo y componente (entradas y salidas):** [docs/DOCUMENTACION_MODULOS_ENTRADA_SALIDA.md](docs/DOCUMENTACION_MODULOS_ENTRADA_SALIDA.md)
+- **Informe de pruebas por módulo y resultados:** [docs/INFORME_PRUEBAS_MODULOS.md](docs/INFORME_PRUEBAS_MODULOS.md)
+- **Guía de ejecutables y despliegue (Vercel + Railway/Render):** [docs/GUIA_DESPLIEGUE_EJECUTABLES.md](docs/GUIA_DESPLIEGUE_EJECUTABLES.md)
 
 ### Inicio rápido en entorno local
 

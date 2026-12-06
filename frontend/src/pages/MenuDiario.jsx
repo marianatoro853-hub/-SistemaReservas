@@ -32,16 +32,22 @@ const CATEGORIAS_CARTA = [
 export default function MenuDiario() {
   const navigate = useNavigate();
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('Todos');
-  const [platos, setPlatos] = useState(getPlatosCarta);
+  const [platos, setPlatos] = useState([]);
 
   useEffect(() => {
-    const handleActualizacion = () => {
-      setPlatos(getPlatosCarta());
+    let activo = true;
+    const cargarPlatos = async () => {
+      const lista = await getPlatosCarta();
+      if (activo && Array.isArray(lista)) {
+        setPlatos(lista);
+      }
     };
 
-    window.addEventListener('sena_carta_actualizada', handleActualizacion);
+    cargarPlatos();
+    window.addEventListener('sena_carta_actualizada', cargarPlatos);
     return () => {
-      window.removeEventListener('sena_carta_actualizada', handleActualizacion);
+      activo = false;
+      window.removeEventListener('sena_carta_actualizada', cargarPlatos);
     };
   }, []);
 
